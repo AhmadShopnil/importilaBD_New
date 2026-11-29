@@ -77,7 +77,15 @@ export async function GET(request) {
         })
       }
 
-      query.categories = { $in: Array.from(resolvedCategoryIds) }
+      const resolvedList = Array.from(resolvedCategoryIds)
+      query.$and = query.$and || []
+      query.$and.push({
+        $or: [
+          { categories: { $in: resolvedList } },
+          { "categories._id": { $in: resolvedList } },
+          { "categories.slug": { $in: resolvedList } },
+        ],
+      })
     }
 
     if (isFeatured) {
@@ -93,13 +101,13 @@ export async function GET(request) {
     }
 
     if (search) {
-      query = {
-        ...query,
+      query.$and = query.$and || []
+      query.$and.push({
         $or: [
           { name: { $regex: search, $options: "i" } },
           { description: { $regex: search, $options: "i" } },
         ],
-      }
+      })
     }
 
     const [products, total] = await Promise.all([

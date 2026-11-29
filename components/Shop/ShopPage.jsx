@@ -94,7 +94,13 @@ export default async function ShopPage({ searchParams = {}, categorySlug = null 
     };
 
     if (initialSelectedCategories.length > 0) {
-      query.categories = { $in: initialSelectedCategories };
+      const catMatches = [...initialSelectedCategories];
+      if (categoryInfo?.slug) catMatches.push(categoryInfo.slug);
+      query.$or = [
+        { categories: { $in: catMatches } },
+        { "categories._id": { $in: catMatches } },
+        { "categories.slug": { $in: catMatches } },
+      ];
     }
 
     const [products, total] = await Promise.all([

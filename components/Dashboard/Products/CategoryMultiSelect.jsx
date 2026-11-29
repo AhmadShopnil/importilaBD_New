@@ -8,19 +8,23 @@ export default function CategoryMultiSelect({ selectedIds, onChange, categories 
     const [searchTerm, setSearchTerm] = useState("")
     const dropdownRef = useRef(null)
 
-    // Normalize selectedIds to handle both array of IDs and array of objects
-    const normalizedSelectedIds = selectedIds.map(item =>
-        typeof item === 'object' ? item._id : item
-    )
+    const safeCategories = Array.isArray(categories) ? categories : []
+    const safeSelectedIds = Array.isArray(selectedIds) ? selectedIds : []
+
+    // Normalize selectedIds to handle both array of IDs and array of objects safely
+    const normalizedSelectedIds = safeSelectedIds
+        .filter(Boolean)
+        .map(item => (typeof item === 'object' ? item._id : item))
+        .filter(Boolean)
 
     // Filter categories based on search term
-    const filteredCategories = categories.filter(cat =>
-        cat.fullName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        cat.name.toLowerCase().includes(searchTerm.toLowerCase())
+    const filteredCategories = safeCategories.filter(cat =>
+        (cat?.fullName || "").toLowerCase().includes(searchTerm.toLowerCase()) ||
+        (cat?.name || "").toLowerCase().includes(searchTerm.toLowerCase())
     )
 
     // Selected category objects
-    const selectedCategories = categories.filter(cat => normalizedSelectedIds.includes(cat._id))
+    const selectedCategories = safeCategories.filter(cat => normalizedSelectedIds.includes(cat._id))
 
     // Close dropdown when clicking outside
     useEffect(() => {
@@ -118,7 +122,7 @@ export default function CategoryMultiSelect({ selectedIds, onChange, categories 
                                     <div className="flex flex-col">
                                         <span className="text-sm font-medium">{cat.name}</span>
                                         <span className="text-[10px] text-gray-400 uppercase tracking-wider">
-                                            {cat.fullName.includes(" > ") ? cat.fullName : "Root Category"}
+                                            {(cat.fullName || "").includes(" > ") ? cat.fullName : "Root Category"}
                                         </span>
                                     </div>
                                     {normalizedSelectedIds.includes(cat._id) && (

@@ -12,6 +12,14 @@ import MediaPicker from "@/components/Dashboard/MediaManager/MediaPicker"
 
 import { useCreateProductMutation } from "@/lib/redux/api/productApi"
 
+const getPreviewSrc = (img) => {
+  if (!img) return ""
+  if (typeof img === "string") return img
+  if (typeof Blob !== "undefined" && img instanceof Blob) return URL.createObjectURL(img)
+  if (typeof img === "object") return img.secure_url || img.url || ""
+  return ""
+}
+
 export default function NewProductPage() {
   const router = useRouter()
   const [createProduct, { isLoading: loading }] = useCreateProductMutation()
@@ -47,7 +55,7 @@ export default function NewProductPage() {
       try {
         const res = await fetch(`${BASE_URL}/api/categories/flat`)
         const data = await res.json()
-        setCategories(data)
+        setCategories(Array.isArray(data) ? data : [])
       } catch (error) {
         console.error("Failed to fetch categories:", error)
       }
@@ -207,7 +215,11 @@ export default function NewProductPage() {
       fd.append("isActive", formData.isActive)
       fd.append("designName", formData.designName)
       fd.append("richDescription", formData.richDescription)
-      fd.append("featuredImage", formData.featuredImage)
+      if (formData.featuredImage instanceof File) {
+        fd.append("featuredImage", formData.featuredImage)
+      } else if (typeof formData.featuredImage === "string") {
+        fd.append("featuredImageURL", formData.featuredImage)
+      }
 
       if (formData.sizeChart instanceof File) {
         fd.append("sizeChart", formData.sizeChart)
@@ -379,7 +391,7 @@ export default function NewProductPage() {
                   {formData.featuredImage ? (
                     <div className="relative border border-border rounded-2xl overflow-hidden group h-64 bg-gray-50 flex items-center justify-center shadow-sm">
                       <img
-                        src={typeof formData.featuredImage === 'string' ? formData.featuredImage : URL.createObjectURL(formData.featuredImage)}
+                        src={getPreviewSrc(formData.featuredImage)}
                         alt="Featured"
                         className="max-h-full max-w-full object-contain"
                       />
@@ -486,7 +498,7 @@ export default function NewProductPage() {
                       {formData.images.map((img, i) => (
                         <div key={i} className="relative group aspect-square">
                           <img
-                            src={typeof img === 'string' ? img : URL.createObjectURL(img)}
+                            src={getPreviewSrc(img)}
                             className="w-full h-full rounded-xl border border-border object-cover shadow-sm transition-transform group-hover:scale-[1.02]"
                           />
                           <button
@@ -513,7 +525,7 @@ export default function NewProductPage() {
                   {formData.sizeChart ? (
                     <div className="relative border border-border rounded-2xl overflow-hidden group h-64 bg-gray-50 flex items-center justify-center shadow-sm">
                       <img
-                        src={typeof formData.sizeChart === 'string' ? formData.sizeChart : URL.createObjectURL(formData.sizeChart)}
+                        src={getPreviewSrc(formData.sizeChart)}
                         alt="Size Chart"
                         className="max-h-full max-w-full object-contain"
                       />

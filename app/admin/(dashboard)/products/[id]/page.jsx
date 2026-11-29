@@ -15,6 +15,14 @@ import {
   useUpdateProductMutation
 } from "@/lib/redux/api/productApi"
 
+const getPreviewSrc = (img) => {
+  if (!img) return ""
+  if (typeof img === "string") return img
+  if (typeof Blob !== "undefined" && img instanceof Blob) return URL.createObjectURL(img)
+  if (typeof img === "object") return img.secure_url || img.url || ""
+  return ""
+}
+
 export default function EditProductPage() {
   const { id } = useParams()
   const router = useRouter()
@@ -53,7 +61,7 @@ export default function EditProductPage() {
       try {
         const res = await fetch(`${BASE_URL}/api/categories/flat`)
         const data = await res.json()
-        setCategories(data)
+        setCategories(Array.isArray(data) ? data : [])
       } catch (error) {
         console.error("Failed to fetch categories:", error)
       }
@@ -63,22 +71,23 @@ export default function EditProductPage() {
 
   /* ---------- Populates formData when productData is available ---------- */
   useEffect(() => {
-    if (productData) {
+    if (productData && !productData.error && productData._id) {
       setFormData({
         ...productData,
-        price: String(productData.price),
+        price: productData.price !== undefined && productData.price !== null ? String(productData.price) : "",
+        offerPrice: productData.offerPrice !== undefined && productData.offerPrice !== null ? String(productData.offerPrice) : "",
         featuredImage: productData.featuredImage || null,
         sizeChart: productData.sizeChart || null,
-        images: productData.images || [],
+        images: Array.isArray(productData.images) ? productData.images.filter(Boolean) : [],
         categories: Array.isArray(productData.categories)
-          ? productData.categories
+          ? productData.categories.filter(Boolean)
           : (productData.category ? [productData.category] : []),
         isFeatured: !!productData.isFeatured,
         isActive: productData.isActive !== undefined ? !!productData.isActive : true,
         designName: productData.designName || "",
         richDescription: productData.richDescription || "",
         purchasePrice: productData.purchasePrice ? String(productData.purchasePrice) : "",
-        variants: (productData.variants || []).map((v) => ({
+        variants: (Array.isArray(productData.variants) ? productData.variants : []).map((v) => ({
           ...v,
           stock: String(v.stock ?? ""),
           sku: v.sku || "",
@@ -412,11 +421,7 @@ export default function EditProductPage() {
                   {formData?.featuredImage ? (
                     <div className="relative border border-border rounded-2xl overflow-hidden group h-64 bg-gray-50 flex items-center justify-center shadow-sm">
                       <img
-                        src={
-                          formData.featuredImage instanceof File
-                            ? URL.createObjectURL(formData.featuredImage)
-                            : formData.featuredImage
-                        }
+                        src={getPreviewSrc(formData.featuredImage)}
                         alt="Featured"
                         className="max-h-full max-w-full object-contain"
                       />
@@ -523,7 +528,7 @@ export default function EditProductPage() {
                       {formData.images.map((img, i) => (
                         <div key={i} className="relative group aspect-square">
                           <img
-                            src={img instanceof File ? URL.createObjectURL(img) : img}
+                            src={getPreviewSrc(img)}
                             className="w-full h-full rounded-xl border border-border object-cover shadow-sm transition-transform group-hover:scale-[1.02]"
                           />
                           <button
