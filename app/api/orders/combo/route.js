@@ -3,7 +3,8 @@ import { ObjectId } from "mongodb"
 import { NextResponse } from "next/server"
 import { getAdminAuth } from "@/lib/auth"
 import { generateSKU } from "@/lib/sku"
-import { getCached, setCached, clearCache } from "@/lib/cache"
+import { getCached, setCached } from "@/lib/cache"
+import { clearAllOrderCaches } from "@/lib/orderStock"
 
 export async function GET(request) {
   const admin = await getAdminAuth()
@@ -299,13 +300,18 @@ export async function POST(request) {
       }
     }
 
+    const admin = await getAdminAuth().catch(() => null)
+
     // Shipping calculation
-    const insideCharge = Number(settings?.insideDhakaCharge) || 60
-    const outsideCharge = Number(settings?.outsideDhakaCharge) || 120
+    const insideCharge = settings?.insideDhakaCharge !== undefined ? Number(settings.insideDhakaCharge) : 60
+    const outsideCharge = settings?.outsideDhakaCharge !== undefined ? Number(settings.outsideDhakaCharge) : 120
     const verifiedShipping = (body.shippingCharge !== undefined && body.shippingCharge !== null)
-      ? Number(body.shippingCharge)
+      ? Math.max(0, Number(body.shippingCharge) || 0)
       : (body.deliveryLocation === "outside" ? outsideCharge : insideCharge)
-    const verifiedTotalAmount = verifiedPrice + verifiedShipping
+
+    const rawDiscount = admin ? Math.max(0, Number(body.discount) || 0) : 0
+    const verifiedDiscount = Math.min(rawDiscount, verifiedPrice + verifiedShipping)
+    const verifiedTotalAmount = Math.max(0, verifiedPrice + verifiedShipping - verifiedDiscount)
 
     // Atomically update stock
     if (bulkUpdates.length > 0) {
@@ -323,6 +329,7 @@ export async function POST(request) {
       paymentStatus: body.paymentStatus || "unpaid",
       orderSource: body.orderSource || "website",
       shippingCharge: verifiedShipping,
+      discount: verifiedDiscount,
       subtotal: verifiedPrice,
       totalPrice: verifiedTotalAmount,
       totalAmount: verifiedTotalAmount,
@@ -332,8 +339,7 @@ export async function POST(request) {
     }
 
     const result = await db.collection("orders").insertOne(orderFinalData)
-    clearCache("orders_")
-    clearCache("admin_stats_")
+    clearAllOrderCaches()
 
     // Update daily sales
     const today = new Date().toISOString().split("T")[0]

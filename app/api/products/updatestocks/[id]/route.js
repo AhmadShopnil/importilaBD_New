@@ -2,6 +2,7 @@ import { connectToDatabase } from "@/lib/mongodb"
 import { ObjectId } from "mongodb"
 import { NextResponse } from "next/server"
 import { getAdminAuth } from "@/lib/auth"
+import { clearProductCaches } from "@/lib/orderStock"
 
 export async function PUT(request, context) {
   const admin = await getAdminAuth()
@@ -25,6 +26,7 @@ export async function PUT(request, context) {
       await db.collection("products").bulkWrite(bulkOps)
     }
 
+    clearProductCaches()
     return NextResponse.json({ message: "Stock updated successfully" })
   } catch (error) {
     console.error("PUT /api/products/[id] error:", error)

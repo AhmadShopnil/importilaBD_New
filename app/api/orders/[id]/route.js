@@ -2,7 +2,7 @@ import { connectToDatabase } from "@/lib/mongodb"
 import { ObjectId } from "mongodb"
 import { NextResponse } from "next/server"
 import { getAdminAuth } from "@/lib/auth"
-import { clearCache } from "@/lib/cache"
+import { adjustOrderStock, clearAllOrderCaches, isStockReleasedStatus } from "@/lib/orderStock"
 
 export async function GET(request, context) {
   const admin = await getAdminAuth()
@@ -39,6 +39,11 @@ export async function PUT(request, context) {
     const body = await request.json()
     const { db } = await connectToDatabase()
 
+    const existingOrder = await db.collection("orders").findOne({ _id: new ObjectId(id) })
+    if (!existingOrder) {
+      return NextResponse.json({ error: "Order not found" }, { status: 404 })
+    }
+
     // Only allow updating specific fields
     const allowedFields = ["status", "paymentStatus", "address", "productSize", "items", "products"]
     const updateData = {}
@@ -57,8 +62,19 @@ export async function PUT(request, context) {
       return NextResponse.json({ error: "Order not found" }, { status: 404 })
     }
 
-    clearCache("orders_")
-    clearCache("admin_stats_")
+    // Restore or re-deduct stock if status crossed between active and cancelled/returned
+    if (body.status !== undefined) {
+      const wasReleased = isStockReleasedStatus(existingOrder.status)
+      const isNowReleased = isStockReleasedStatus(body.status)
+
+      if (!wasReleased && isNowReleased) {
+        await adjustOrderStock(db, existingOrder, +1)
+      } else if (wasReleased && !isNowReleased) {
+        await adjustOrderStock(db, existingOrder, -1)
+      }
+    }
+
+    clearAllOrderCaches()
 
     return NextResponse.json({ message: "Order updated successfully" })
   } catch (error) {
@@ -76,14 +92,24 @@ export async function DELETE(request, context) {
     if (!id) return NextResponse.json({ error: "Missing order ID" }, { status: 400 })
 
     const { db } = await connectToDatabase()
+    const existingOrder = await db.collection("orders").findOne({ _id: new ObjectId(id) })
+
+    if (!existingOrder) {
+      return NextResponse.json({ error: "Order not found" }, { status: 404 })
+    }
+
     const result = await db.collection("orders").deleteOne({ _id: new ObjectId(id) })
 
     if (result.deletedCount === 0) {
       return NextResponse.json({ error: "Order not found" }, { status: 404 })
     }
 
-    clearCache("orders_")
-    clearCache("admin_stats_")
+    // Restore stock if the deleted order was holding stock
+    if (!isStockReleasedStatus(existingOrder.status)) {
+      await adjustOrderStock(db, existingOrder, +1)
+    }
+
+    clearAllOrderCaches()
 
     return NextResponse.json({ message: "Order deleted successfully" })
   } catch (error) {

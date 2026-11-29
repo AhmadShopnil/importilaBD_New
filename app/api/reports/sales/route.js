@@ -81,7 +81,12 @@ export async function GET(request) {
               ["delivered", "complete", "completed"]
             ]
           },
-          items: { $ifNull: ["$items", []] }
+          items: {
+            $concatArrays: [
+              { $ifNull: ["$items", []] },
+              { $ifNull: ["$products", []] }
+            ]
+          }
         }
       },
       {
@@ -128,6 +133,14 @@ export async function GET(request) {
                   $sum: {
                     $convert: { input: { $ifNull: ["$items.quantity", 1] }, to: "double", onError: 1, onNull: 1 }
                   }
+                },
+                recordedCost: {
+                  $sum: {
+                    $multiply: [
+                      { $convert: { input: { $ifNull: ["$items.quantity", 1] }, to: "double", onError: 1, onNull: 1 } },
+                      { $convert: { input: { $ifNull: ["$items.purchasePrice", 0] }, to: "double", onError: 0, onNull: 0 } }
+                    ]
+                  }
                 }
               }
             }
@@ -150,14 +163,16 @@ export async function GET(request) {
       setCached("products_cost_map", productCostMap, 300)
     }
 
-    // Calculate daily cost from deliveredItems
+    // Calculate daily cost from deliveredItems (prefer recorded purchasePrice on order item, fallback to current catalog purchasePrice)
     const dailyCostMap = {}
     for (const row of (aggResult?.deliveredItems || [])) {
       const date = row._id?.date
       const productId = row._id?.productId ? String(row._id.productId) : null
-      if (date && productId && productCostMap[productId]) {
-        dailyCostMap[date] = (dailyCostMap[date] || 0) + (productCostMap[productId] * (row.qty || 0))
-      }
+      if (!date) continue
+      const rowCost = (row.recordedCost && row.recordedCost > 0)
+        ? row.recordedCost
+        : (productId && productCostMap[productId] ? productCostMap[productId] * (row.qty || 0) : 0)
+      dailyCostMap[date] = (dailyCostMap[date] || 0) + rowCost
     }
 
     let grandTotalOrders = 0

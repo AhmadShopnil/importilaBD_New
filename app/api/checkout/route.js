@@ -2,6 +2,7 @@ import { connectToDatabase } from "@/lib/mongodb"
 import { ObjectId } from "mongodb"
 import { NextResponse } from "next/server"
 import { generateSKU } from "@/lib/sku"
+import { clearAllOrderCaches } from "@/lib/orderStock"
 
 // Version 2 Checkout - Variant-specific stock management
 export async function POST(request) {
@@ -141,6 +142,8 @@ export async function POST(request) {
       },
       { upsert: true },
     )
+
+    clearAllOrderCaches()
 
     return NextResponse.json(
       {

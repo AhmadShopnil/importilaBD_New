@@ -2,7 +2,8 @@ import { connectToDatabase } from "@/lib/mongodb"
 import { ObjectId } from "mongodb"
 import { NextResponse } from "next/server"
 import { getAdminAuth } from "@/lib/auth"
-import { getCached, setCached, clearCache } from "@/lib/cache"
+import { getCached, setCached } from "@/lib/cache"
+import { adjustOrderStock, clearAllOrderCaches, isStockReleasedStatus } from "@/lib/orderStock"
 
 export async function GET(request) {
   const admin = await getAdminAuth()
@@ -370,6 +371,7 @@ export async function POST(request) {
         sku: matchedVariant?.sku || item.sku || "",
         image: matchedVariant?.image || product.featuredImage || product.images?.[0] || item.image || "",
         price: officialPrice, // Strictly database price
+        purchasePrice: Number(product.purchasePrice || 0),
         originalPrice: Number(product.price || officialPrice),
         offerPrice: Number(product.offerPrice || 0),
         quantity: reqQty,
@@ -377,11 +379,19 @@ export async function POST(request) {
       })
     }
 
-    // Shipping calculation (free shipping on 3 or more items store policy)
-    const insideCharge = Number(settings?.insideDhakaCharge) || 60
-    const outsideCharge = Number(settings?.outsideDhakaCharge) || 120
-    const verifiedShipping = totalItemCount >= 3 ? 0 : (body.deliveryLocation === "outside" ? outsideCharge : insideCharge)
-    const verifiedTotalAmount = calculatedSubtotal + verifiedShipping
+    const admin = await getAdminAuth().catch(() => null)
+
+    // Shipping calculation (free shipping on 3 or more items store policy; admin can override on manual orders)
+    const insideCharge = settings?.insideDhakaCharge !== undefined ? Number(settings.insideDhakaCharge) : 60
+    const outsideCharge = settings?.outsideDhakaCharge !== undefined ? Number(settings.outsideDhakaCharge) : 120
+    const defaultShipping = totalItemCount >= 3 ? 0 : (body.deliveryLocation === "outside" ? outsideCharge : insideCharge)
+    const verifiedShipping = (admin && body.shippingCharge !== undefined && body.shippingCharge !== null)
+      ? Math.max(0, Number(body.shippingCharge) || 0)
+      : defaultShipping
+
+    const rawDiscount = admin ? Math.max(0, Number(body.discount) || 0) : 0
+    const verifiedDiscount = Math.min(rawDiscount, calculatedSubtotal + verifiedShipping)
+    const verifiedTotalAmount = Math.max(0, calculatedSubtotal + verifiedShipping - verifiedDiscount)
 
     // Atomically deduct stock from database
     if (bulkUpdates.length > 0) {
@@ -399,6 +409,7 @@ export async function POST(request) {
       note: String(body.note || "").trim(),
       deliveryLocation: body.deliveryLocation || "inside",
       shippingCharge: verifiedShipping,
+      discount: verifiedDiscount,
       subtotal: calculatedSubtotal,
       totalPrice: verifiedTotalAmount,
       totalAmount: verifiedTotalAmount,
@@ -413,8 +424,7 @@ export async function POST(request) {
     }
 
     const result = await db.collection("orders").insertOne(orderData)
-    clearCache("orders_")
-    clearCache("admin_stats_")
+    clearAllOrderCaches()
 
     // Update daily sales with verified figures
     const today = new Date().toISOString().split("T")[0]
@@ -448,11 +458,20 @@ export async function DELETE(request) {
     }
 
     const { db } = await connectToDatabase()
+    const objectIds = ids.map(id => new ObjectId(id))
+    const ordersToDelete = await db.collection("orders").find({ _id: { $in: objectIds } }).toArray()
+
     const result = await db.collection("orders").deleteMany({
-      _id: { $in: ids.map(id => new ObjectId(id)) }
+      _id: { $in: objectIds }
     })
-    clearCache("orders_")
-    clearCache("admin_stats_")
+
+    for (const order of ordersToDelete) {
+      if (!isStockReleasedStatus(order.status)) {
+        await adjustOrderStock(db, order, +1)
+      }
+    }
+
+    clearAllOrderCaches()
 
     return NextResponse.json({
       message: `${result.deletedCount} orders deleted successfully`,

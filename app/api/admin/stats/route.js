@@ -205,6 +205,24 @@ export async function GET(request) {
                                         $cond: [deliveredStatusMatch, 1, 0]
                                     }
                                 },
+                                cancelledOrders: {
+                                    $sum: {
+                                        $cond: [
+                                            { $regexMatch: { input: { $ifNull: ["$status", ""] }, regex: /cancel/i } },
+                                            1,
+                                            0
+                                        ]
+                                    }
+                                },
+                                returnedOrders: {
+                                    $sum: {
+                                        $cond: [
+                                            { $regexMatch: { input: { $ifNull: ["$status", ""] }, regex: /return|rto/i } },
+                                            1,
+                                            0
+                                        ]
+                                    }
+                                },
                                 grossSales: {
                                     $sum: {
                                         $ifNull: [
@@ -308,21 +326,38 @@ export async function GET(request) {
         const totalProducts = await db.collection("products").countDocuments({ isTrashed: { $ne: true } })
         const lowStockItems = await db.collection("products").countDocuments({
             isTrashed: { $ne: true },
-            "variants.stock": { $lt: lowStockThreshold },
+            $or: [
+                { "variants.stock": { $lt: lowStockThreshold } },
+                {
+                    $and: [
+                        { $or: [{ variants: { $exists: false } }, { variants: { $size: 0 } }] },
+                        { stock: { $lt: lowStockThreshold } },
+                    ],
+                },
+            ],
         })
 
-        // Enhance source distribution with AOV and Delivery Rate
-        const sourceDistribution = (stats[0]?.sourceDistribution || []).map(src => ({
-            _id: src._id,
-            count: src.count,
-            deliveredOrders: src.deliveredOrders,
-            grossSales: src.grossSales,
-            deliveredRevenue: src.deliveredRevenue,
-            deliveryRate: src.count > 0 ? Number(((src.deliveredOrders / src.count) * 100).toFixed(1)) : 0,
-            aov: src.deliveredOrders > 0
-                ? Math.round(src.deliveredRevenue / src.deliveredOrders)
-                : (src.count > 0 ? Math.round(src.grossSales / src.count) : 0)
-        }))
+        // Enhance source distribution with AOV and Delivery Rate (matching /api/reports/sources)
+        const sourceDistribution = (stats[0]?.sourceDistribution || []).map(src => {
+            const closed = (src.deliveredOrders || 0) + (src.returnedOrders || 0) + (src.cancelledOrders || 0)
+            const deliveryRate = closed > 0
+                ? Number(((src.deliveredOrders / closed) * 100).toFixed(1))
+                : (src.count > 0 ? Number(((src.deliveredOrders / src.count) * 100).toFixed(1)) : 0)
+
+            return {
+                _id: src._id,
+                count: src.count,
+                deliveredOrders: src.deliveredOrders,
+                cancelledOrders: src.cancelledOrders || 0,
+                returnedOrders: src.returnedOrders || 0,
+                grossSales: src.grossSales,
+                deliveredRevenue: src.deliveredRevenue,
+                deliveryRate,
+                aov: src.deliveredOrders > 0
+                    ? Math.round(src.deliveredRevenue / src.deliveredOrders)
+                    : (src.count > 0 ? Math.round(src.grossSales / src.count) : 0)
+            }
+        })
 
         const responseData = {
             // Core Counts
