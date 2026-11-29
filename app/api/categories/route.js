@@ -28,7 +28,9 @@ export async function GET() {
       }
     })
 
-    setCached(cacheKey, rootCategories, 300)
+    if (rootCategories.length > 0) {
+      setCached(cacheKey, rootCategories, 300)
+    }
     return NextResponse.json(rootCategories)
   } catch (error) {
     console.error("GET /api/categories error:", error)
@@ -59,6 +61,7 @@ export async function POST(request) {
       image: body.image || "",
       parentId: body.parentId || null,
       isActive: body.isActive !== undefined ? body.isActive : true,
+      showOnHome: body.showOnHome !== undefined ? Boolean(body.showOnHome) : false,
       order: body.order || 0,
       createdAt: new Date(),
       updatedAt: new Date(),

@@ -2,6 +2,7 @@ import {
   getStoreProducts,
   getStoreCombos,
   getSlidersByLocation,
+  getHomeCategories as getHomeCategoriesService,
 } from "@/lib/dataService";
 
 export async function getProducts() {
@@ -14,4 +15,8 @@ export async function getCombos() {
 
 export async function getSliders(location) {
   return await getSlidersByLocation(location);
+}
+
+export async function getHomeCategories() {
+  return await getHomeCategoriesService();
 }

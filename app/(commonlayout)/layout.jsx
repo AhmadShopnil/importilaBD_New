@@ -13,27 +13,38 @@ import { Suspense } from 'react'
 
 export const dynamic = "force-dynamic"
 
-export const metadata = {
-  title: "Importila",
-  description: "Shop for quality kids clothing with fun designs",
-  generator: "v0.app",
-  icons: {
-    icon: [
-      {
-        url: "/icon-light-32x32.png",
-        media: "(prefers-color-scheme: light)",
-      },
-      {
-        url: "/icon-dark-32x32.png",
-        media: "(prefers-color-scheme: dark)",
-      },
-      {
-        url: "/icon.svg",
-        type: "image/svg+xml",
-      },
-    ],
-    apple: "/apple-icon.png",
-  },
+export async function generateMetadata() {
+  const settings = await getStoreSettings()
+  const customFavicon = settings?.storeFavicon?.trim()
+
+  return {
+    title: settings?.metaTitle || settings?.storeName || "Importila",
+    description: settings?.metaDescription || "Shop for quality kids clothing with fun designs",
+    generator: "v0.app",
+    icons: customFavicon
+      ? {
+          icon: [{ url: customFavicon }],
+          shortcut: [{ url: customFavicon }],
+          apple: customFavicon,
+        }
+      : {
+          icon: [
+            {
+              url: "/icon-light-32x32.png",
+              media: "(prefers-color-scheme: light)",
+            },
+            {
+              url: "/icon-dark-32x32.png",
+              media: "(prefers-color-scheme: dark)",
+            },
+            {
+              url: "/icon.svg",
+              type: "image/svg+xml",
+            },
+          ],
+          apple: "/apple-icon.png",
+        },
+  }
 }
 
 export default async function RootLayout({ children }) {
