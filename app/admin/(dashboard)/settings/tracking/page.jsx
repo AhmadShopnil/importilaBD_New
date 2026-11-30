@@ -48,11 +48,21 @@ export default function TrackingSettingsPage() {
         e.preventDefault()
         setSaving(true)
 
+        const payload = {
+            ...settings,
+            googleTagManagerId: (settings.googleTagManagerId || "").trim(),
+            facebookPixelId: (settings.facebookPixelId || "").trim(),
+            googleAnalyticsId: (settings.googleAnalyticsId || "").trim(),
+            tiktokPixelId: (settings.tiktokPixelId || "").trim(),
+            snapchatPixelId: (settings.snapchatPixelId || "").trim(),
+        }
+        setSettings(payload)
+
         try {
             const res = await fetch(`/api/settings`, {
                 method: "PUT",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify(settings),
+                body: JSON.stringify(payload),
                 credentials: "include"
             })
 

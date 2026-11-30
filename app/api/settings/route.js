@@ -72,8 +72,16 @@ export async function PUT(request) {
         const { _id, type, ...updateDataWithoutId } = body
         const { db } = await connectToDatabase()
 
+        const trackingIdFields = ["googleTagManagerId", "gtmId", "facebookPixelId", "googleAnalyticsId", "tiktokPixelId", "snapchatPixelId"]
+        const cleanedData = { ...updateDataWithoutId }
+        for (const key of trackingIdFields) {
+            if (typeof cleanedData[key] === "string") {
+                cleanedData[key] = cleanedData[key].trim()
+            }
+        }
+
         const updateData = {
-            ...updateDataWithoutId,
+            ...cleanedData,
             type: "general", // Enforce type
             updatedAt: new Date()
         }

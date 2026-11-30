@@ -49,7 +49,7 @@ export async function generateMetadata() {
 
 export default async function RootLayout({ children }) {
   const [settings, menus] = await Promise.all([getStoreSettings(), getStoreMenus()])
-  const gtmId = settings?.googleTagManagerId || settings?.gtmId
+  const gtmId = (settings?.googleTagManagerId || settings?.gtmId || "").trim()
 
   return (
     <>
