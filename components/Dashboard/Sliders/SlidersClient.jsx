@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react"
 import Link from "next/link"
-import { Plus, Search, Edit2, Trash2, Layout } from "lucide-react"
+import { Plus, Search, Edit2, Trash2, Layout, Home } from "lucide-react"
 import Loading from "@/components/Loader/Loading"
 import { BASE_URL } from "@/utils/baseUrl"
 import toast from "react-hot-toast"
@@ -10,6 +10,31 @@ import toast from "react-hot-toast"
 export default function SlidersClient({ initialSliders }) {
     const [sliders, setSliders] = useState(initialSliders)
     const [searchTerm, setSearchTerm] = useState("")
+    const [switchingId, setSwitchingId] = useState(null)
+
+    const handleSetHome = async (slider) => {
+        setSwitchingId(slider._id)
+        try {
+            const res = await fetch(`${BASE_URL}/api/sliders/${slider._id}/set-home`, {
+                method: "POST",
+                credentials: "include",
+            })
+            const data = await res.json()
+            if (res.ok) {
+                if (Array.isArray(data.sliders)) {
+                    setSliders(data.sliders)
+                }
+                toast.success(data.message || `"${slider.name}" set as Home Slider`)
+            } else {
+                toast.error(data.error || "Failed to switch home slider")
+            }
+        } catch (error) {
+            console.error("Failed to switch home slider:", error)
+            toast.error("Something went wrong")
+        } finally {
+            setSwitchingId(null)
+        }
+    }
 
     const handleDelete = async (id) => {
         if (confirm("Are you sure you want to delete this slider?")) {
@@ -82,16 +107,36 @@ export default function SlidersClient({ initialSliders }) {
                                         </span>
                                     </div>
                                 </div>
-                                <div className={`px-2 py-1 rounded-full text-[10px] uppercase font-bold ${slider.isActive ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}`}>
-                                    {slider.isActive ? 'Active' : 'Inactive'}
+                                <div className="flex flex-col items-end gap-1">
+                                    <div className={`px-2 py-1 rounded-full text-[10px] uppercase font-bold ${slider.isActive ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}`}>
+                                        {slider.isActive ? 'Active' : 'Inactive'}
+                                    </div>
+                                    {slider.location === "hero_home" && slider.isActive && (
+                                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-600 text-white">
+                                            <Home className="w-3 h-3" /> Home Slider
+                                        </span>
+                                    )}
                                 </div>
                             </div>
 
-                            <div className="flex items-center gap-2 text-sm text-muted-foreground mb-6">
+                            <div className="flex items-center gap-2 text-sm text-muted-foreground mb-4">
                                 <span className="font-medium text-foreground">{slider.slides?.length || 0}</span> slides configured
                             </div>
 
-                            <div className="flex gap-2">
+                            <div className="space-y-2">
+                                {!(slider.location === "hero_home" && slider.isActive) && (
+                                    <button
+                                        type="button"
+                                        disabled={switchingId === slider._id}
+                                        onClick={() => handleSetHome(slider)}
+                                        className="w-full flex items-center justify-center gap-2 bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-600 hover:text-white px-4 py-2 rounded-xl transition-colors text-sm font-semibold cursor-pointer disabled:opacity-60"
+                                    >
+                                        <Home className="w-4 h-4" />
+                                        {switchingId === slider._id ? "Switching..." : "Set as Home Slider"}
+                                    </button>
+                                )}
+
+                                <div className="flex gap-2">
                                 <Link
                                     href={`/admin/sliders/${slider._id}`}
                                     className="flex-1 flex items-center justify-center gap-2 bg-muted text-foreground px-4 py-2.5 rounded-xl hover:bg-neutral-200 transition-colors text-sm font-medium"
@@ -106,6 +151,7 @@ export default function SlidersClient({ initialSliders }) {
                                 >
                                     <Trash2 className="w-5 h-5" />
                                 </button>
+                                </div>
                             </div>
                         </div>
                     </div>
