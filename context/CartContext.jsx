@@ -29,19 +29,26 @@ export const CartProvider = ({ children }) => {
 
     // Load cart from local storage on mount
     useEffect(() => {
-        const savedCart = localStorage.getItem('importila_cart')
-        if (savedCart) {
-            try {
-                setCartItems(JSON.parse(savedCart))
-            } catch (e) {
-                console.error("Failed to parse cart from storage", e)
+        try {
+            const savedCart = localStorage.getItem('importila_cart')
+            if (savedCart) {
+                const parsed = JSON.parse(savedCart)
+                if (Array.isArray(parsed)) {
+                    setCartItems(parsed)
+                }
             }
+        } catch (e) {
+            console.error("Failed to parse cart from storage", e)
         }
     }, [])
 
     // Save cart to local storage whenever it changes
     useEffect(() => {
-        localStorage.setItem('importila_cart', JSON.stringify(cartItems))
+        try {
+            localStorage.setItem('importila_cart', JSON.stringify(cartItems))
+        } catch (e) {
+            // Ignore storage quota / privacy mode errors
+        }
     }, [cartItems])
 
     const addToCart = (product, variant, quantity = 1) => {

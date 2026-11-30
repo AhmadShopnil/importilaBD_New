@@ -10,10 +10,14 @@ export default function PageViewTracker() {
 
     useEffect(() => {
         if (pathname) {
-            sendGTMEvent({
-                event: "page_view",
-                page_path: pathname,
-            })
+            try {
+                sendGTMEvent({
+                    event: "page_view",
+                    page_path: pathname,
+                })
+            } catch {
+                // Ignore GTM errors (e.g. blocked by adblockers)
+            }
         }
     }, [pathname, searchParams])
 

@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react"
 import { useRouter } from "next/navigation"
+import toast from "react-hot-toast"
 import { ShoppingCart, User, Phone, MapPin, Notebook, Plus, Trash2, Search, CheckCircle, X, Printer, List, Package } from "lucide-react"
 
 import { BASE_URL } from "@/utils/baseUrl"
@@ -237,7 +238,7 @@ export default function ManualOrderEntry() {
     const addComboItem = (combo, packageOption, size, slots) => {
         const isComplete = slots.every(s => s.product);
         if (!isComplete) {
-            alert("Please select products for all slots");
+            toast.error("Please select products for all slots");
             return;
         }
 
@@ -306,17 +307,17 @@ export default function ManualOrderEntry() {
     const handleSubmit = async (e) => {
         e.preventDefault()
         if (formData.items.length === 0) {
-            alert("Please add at least one item")
+            toast.error("Please add at least one item")
             return
         }
         if (!formData.customerName || !formData.phone || !formData.address) {
-            alert("Please fill in customer details")
+            toast.error("Please fill in customer details")
             return
         }
 
         const phoneRegex = /^01\d{9}$/;
         if (!phoneRegex.test(formData.phone)) {
-            alert("Phone number must be exactly 11 digits and start with 01");
+            toast.error("Phone number must be exactly 11 digits and start with 01");
             return;
         }
 
@@ -379,15 +380,16 @@ export default function ManualOrderEntry() {
 
             if (res.ok) {
                 const data = await res.json()
+                toast.success("Order created successfully!")
                 setCreatedOrder(data)
                 // We don't redirect immediately so the user can see the success modal and print invoice
             } else {
                 const errorData = await res.json()
-                alert(`Error: ${errorData.error || "Failed to create order"}`)
+                toast.error(errorData.error || "Failed to create order")
             }
         } catch (error) {
             console.error("Failed to create order:", error)
-            alert("An error occurred. Please try again.")
+            toast.error("An error occurred. Please try again.")
         } finally {
             setSubmitting(false)
         }

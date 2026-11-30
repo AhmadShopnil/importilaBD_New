@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { Edit2, Trash2, Star, Eye, EyeOff } from "lucide-react"
+import { Edit2, Trash2, Star, Eye, EyeOff, Copy } from "lucide-react"
 import { calculateTotalStock } from '@/utils/calculateTotalStock'
 
 import Image from 'next/image'
@@ -74,6 +74,9 @@ export default function TableRow({ product, handleDelete, onClickImage }) {
       </td>
       <td className="px-4 py-3 text-center">
         <div className="flex gap-2 justify-center">
+          <Link href={`/admin/products/new?duplicate=${product?._id}`} className="p-2 hover:bg-muted rounded text-emerald-600" title="Duplicate Product">
+            <Copy className="w-4 h-4" />
+          </Link>
           <Link href={`/admin/products/${product?._id}`} className="p-2 hover:bg-muted rounded text-primary" title="Edit Product">
             <Edit2 className="w-4 h-4" />
           </Link>

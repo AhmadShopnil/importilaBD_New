@@ -2,6 +2,7 @@
 
 import { useState, useMemo, useEffect } from "react";
 import { useSearchParams } from "next/navigation";
+import toast from "react-hot-toast";
 import Link from "next/link";
 import Image from "next/image";
 import {
@@ -142,11 +143,11 @@ const ProductDetailsClient = ({ product, relatedProducts = [], whatsappNumber = 
 
   const handleAddToCart = () => {
     if (isOutOfStock) {
-      alert("This variant is currently out of stock. Please select another size or color.");
+      toast.error("This variant is currently out of stock. Please select another size or color.");
       return;
     }
     if (uniqueSizes.length > 0 && (!selectedSize || !selectedVariant)) {
-      alert("Please select a size first");
+      toast.error("Please select a size first");
       return;
     }
     addToCart(
@@ -164,11 +165,11 @@ const ProductDetailsClient = ({ product, relatedProducts = [], whatsappNumber = 
 
   const handleBuyNow = () => {
     if (isOutOfStock) {
-      alert("This variant is currently out of stock. Please select another size or color.");
+      toast.error("This variant is currently out of stock. Please select another size or color.");
       return;
     }
     if (uniqueSizes.length > 0 && (!selectedSize || !selectedVariant)) {
-      alert("Please select a size and color first");
+      toast.error("Please select a size and color first");
       return;
     }
     setIsCheckoutModalOpen(true);

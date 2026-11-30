@@ -4,7 +4,7 @@ import { useEffect, useState } from "react"
 import { useParams, useRouter } from "next/navigation"
 import Link from "next/link"
 import toast from "react-hot-toast"
-import { ArrowLeft, Plus, Trash2, X, UploadCloud, Copy } from "lucide-react"
+import { ArrowLeft, Plus, Trash2, X, UploadCloud, Copy, ChevronLeft, ChevronRight } from "lucide-react"
 import { BASE_URL } from "@/utils/baseUrl"
 import CategoryMultiSelect from "@/components/Dashboard/Products/CategoryMultiSelect"
 import RichTextEditor from "@/components/RichTextEditor"
@@ -125,6 +125,30 @@ export default function EditProductPage() {
       ...prev,
       images: prev.images.filter((_, i) => i !== index),
     }))
+  }
+
+  const [draggedImageIndex, setDraggedImageIndex] = useState(null)
+
+  const moveExtraImage = (index, direction) => {
+    const targetIndex = index + direction
+    if (targetIndex < 0 || targetIndex >= formData.images.length) return
+    setFormData((prev) => {
+      const next = [...prev.images]
+      const [moved] = next.splice(index, 1)
+      next.splice(targetIndex, 0, moved)
+      return { ...prev, images: next }
+    })
+  }
+
+  const handleImageDrop = (dropIndex) => {
+    if (draggedImageIndex === null || draggedImageIndex === dropIndex) return
+    setFormData((prev) => {
+      const next = [...prev.images]
+      const [moved] = next.splice(draggedImageIndex, 1)
+      next.splice(dropIndex, 0, moved)
+      return { ...prev, images: next }
+    })
+    setDraggedImageIndex(null)
   }
 
   /* ---------- Variants ---------- */
@@ -526,18 +550,52 @@ export default function EditProductPage() {
                   {formData.images.length > 0 && (
                     <div className="grid grid-cols-4 sm:grid-cols-5 gap-3">
                       {formData.images.map((img, i) => (
-                        <div key={i} className="relative group aspect-square">
+                        <div
+                          key={i}
+                          draggable
+                          onDragStart={() => setDraggedImageIndex(i)}
+                          onDragOver={(e) => e.preventDefault()}
+                          onDrop={() => handleImageDrop(i)}
+                          onDragEnd={() => setDraggedImageIndex(null)}
+                          className={`relative group aspect-square cursor-move ${draggedImageIndex === i ? "opacity-50" : ""}`}
+                        >
                           <img
                             src={getPreviewSrc(img)}
                             className="w-full h-full rounded-xl border border-border object-cover shadow-sm transition-transform group-hover:scale-[1.02]"
                           />
+                          <span className="absolute top-1.5 left-1.5 bg-black/65 text-white text-[10px] font-bold px-1.5 py-0.5 rounded">
+                            #{i + 1}
+                          </span>
                           <button
                             type="button"
                             onClick={() => removeExtraImage(i)}
-                            className="absolute -top-2 -right-2 bg-white rounded-full p-1.5 text-red-500 shadow-lg opacity-0 group-hover:opacity-100 transition-all hover:scale-110 border border-red-50"
+                            className="absolute -top-2 -right-2 bg-white rounded-full p-1.5 text-red-500 shadow-lg opacity-0 group-hover:opacity-100 transition-all hover:scale-110 border border-red-50 cursor-pointer"
+                            title="Remove image"
                           >
                             <Trash2 size={14} />
                           </button>
+                          {formData.images.length > 1 && (
+                            <div className="absolute bottom-1.5 left-1/2 -translate-x-1/2 flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity bg-black/70 rounded-full px-1.5 py-0.5">
+                              <button
+                                type="button"
+                                disabled={i === 0}
+                                onClick={() => moveExtraImage(i, -1)}
+                                className="p-0.5 text-white hover:text-sky-300 disabled:opacity-30 cursor-pointer"
+                                title="Move earlier"
+                              >
+                                <ChevronLeft size={14} />
+                              </button>
+                              <button
+                                type="button"
+                                disabled={i === formData.images.length - 1}
+                                onClick={() => moveExtraImage(i, 1)}
+                                className="p-0.5 text-white hover:text-sky-300 disabled:opacity-30 cursor-pointer"
+                                title="Move later"
+                              >
+                                <ChevronRight size={14} />
+                              </button>
+                            </div>
+                          )}
                         </div>
                       ))}
                     </div>

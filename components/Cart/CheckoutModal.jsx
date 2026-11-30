@@ -3,10 +3,13 @@
 import { useCart } from "@/context/CartContext"
 import { X, CheckCircle, User, Phone, MapPin, FileText, ShoppingBag } from "lucide-react"
 import { useState, useEffect } from "react"
+import { useRouter } from "next/navigation"
+import toast from "react-hot-toast"
 import { BASE_URL } from "@/utils/baseUrl"
 import { trackBeginCheckout, trackPurchase, trackAddShippingInfo } from "@/utils/gtm"
 
 const CheckoutModal = ({ isOpen, onClose, items, total }) => {
+    const router = useRouter()
     const { clearCart } = useCart()
     const [loading, setLoading] = useState(false)
     const [deliveryLocation, setDeliveryLocation] = useState("inside") // "inside" or "outside"
@@ -63,7 +66,7 @@ const CheckoutModal = ({ isOpen, onClose, items, total }) => {
         // Phone validation: exactly 11 digits
         const phoneRegex = /^\d{11}$/;
         if (!phoneRegex.test(customerInfo.phone)) {
-            alert("Please enter a valid 11-digit phone number.")
+            toast.error("Please enter a valid 11-digit phone number.")
             return
         }
 
@@ -107,17 +110,17 @@ const CheckoutModal = ({ isOpen, onClose, items, total }) => {
             if (response.ok) {
                 const data = await response.json()
                 trackPurchase(data.orderId || data.result?.insertedId || 'order_' + Date.now(), finalTotal, items)
-                alert("Order placed successfully! We will contact you shortly.")
+                toast.success("Order placed successfully! We will contact you shortly.")
                 clearCart()
                 onClose()
-                window.location.href = "/thank-you"
+                router.push("/thank-you")
             } else {
                 const error = await response.json()
-                alert(`Error: ${error.error || "Failed to place order"}`)
+                toast.error(error.error || "Failed to place order")
             }
         } catch (error) {
             console.error("Order submission error:", error)
-            alert("Something went wrong. Please try again.")
+            toast.error("Something went wrong. Please try again.")
         } finally {
             setLoading(false)
         }

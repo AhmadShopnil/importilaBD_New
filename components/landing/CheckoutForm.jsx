@@ -7,6 +7,7 @@ import { bundleOptions } from "@/data/products";
 import { trackBeginCheckout, trackPurchase, trackAddShippingInfo } from "@/utils/gtm";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import toast from "react-hot-toast";
 
 const CheckoutForm = ({ combo }) => {
     const router = useRouter();
@@ -74,7 +75,7 @@ const CheckoutForm = ({ combo }) => {
         // Phone validation: exactly 11 digits
         const phoneRegex = /^\d{11}$/;
         if (!phoneRegex.test(customerInfo.phone)) {
-            alert("Please enter a valid 11-digit phone number.");
+            toast.error("Please enter a valid 11-digit phone number.");
             return;
         }
 
@@ -135,14 +136,15 @@ const CheckoutForm = ({ combo }) => {
                 trackPurchase(responseData.orderId || responseData.result?.insertedId || 'order_' + Date.now(), totalAmount, purchaseItems);
 
                 // Redirect to thank you page
+                toast.success("Order placed successfully! We will contact you shortly.");
                 router.push("/thank-you");
             } else {
                 const error = await response.json();
-                alert(`Error: ${error.error || "Failed to place order"}`);
+                toast.error(error.error || "Failed to place order");
             }
         } catch (error) {
             console.error("Order submission error:", error);
-            alert("Something went wrong. Please try again.");
+            toast.error("Something went wrong. Please try again.");
         } finally {
             setIsSubmitting(false); //  STOP LOADING
         }

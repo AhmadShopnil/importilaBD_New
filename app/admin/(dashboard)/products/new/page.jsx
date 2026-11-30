@@ -1,10 +1,10 @@
 "use client"
 
-import { useState, useEffect } from "react"
-import { useRouter } from "next/navigation"
+import { useState, useEffect, Suspense } from "react"
+import { useRouter, useSearchParams } from "next/navigation"
 import Link from "next/link"
 import toast from "react-hot-toast"
-import { ArrowLeft, Plus, Trash2, X, UploadCloud, Copy } from "lucide-react"
+import { ArrowLeft, Plus, Trash2, X, UploadCloud, Copy, ChevronLeft, ChevronRight } from "lucide-react"
 import { BASE_URL } from "@/utils/baseUrl"
 import CategoryMultiSelect from "@/components/Dashboard/Products/CategoryMultiSelect"
 import RichTextEditor from "@/components/RichTextEditor"
@@ -20,8 +20,11 @@ const getPreviewSrc = (img) => {
   return ""
 }
 
-export default function NewProductPage() {
+function NewProductContent() {
   const router = useRouter()
+  const searchParams = useSearchParams()
+  const duplicateId = searchParams.get("duplicate")
+  const [duplicatedFromName, setDuplicatedFromName] = useState("")
   const [createProduct, { isLoading: loading }] = useCreateProductMutation()
   const [categories, setCategories] = useState([])
 
@@ -63,6 +66,50 @@ export default function NewProductPage() {
     fetchCategories()
   }, [])
 
+  /* ---------- Pre-fill from Duplicated Product ---------- */
+  useEffect(() => {
+    if (!duplicateId) return
+    const loadSourceProduct = async () => {
+      try {
+        const res = await fetch(`${BASE_URL}/api/products/${duplicateId}`)
+        const src = await res.json()
+        if (!res.ok || !src || src.error || !src._id) {
+          toast.error("Failed to load source product for duplication")
+          return
+        }
+        setDuplicatedFromName(src.name || "Product")
+        const suffix = `COPY-${Date.now().toString().slice(-4)}`
+        setFormData({
+          name: `${src.name || "Product"} (Copy)`,
+          description: src.description || "",
+          categories: Array.isArray(src.categories)
+            ? src.categories.filter(Boolean)
+            : (src.category ? [src.category] : []),
+          price: src.price !== undefined && src.price !== null ? String(src.price) : "",
+          offerPrice: src.offerPrice !== undefined && src.offerPrice !== null ? String(src.offerPrice) : "",
+          purchasePrice: src.purchasePrice ? String(src.purchasePrice) : "",
+          featuredImage: src.featuredImage || null,
+          sizeChart: src.sizeChart || null,
+          images: Array.isArray(src.images) ? src.images.filter(Boolean) : [],
+          variants: (Array.isArray(src.variants) ? src.variants : []).map((v) => ({
+            ...v,
+            stock: String(v.stock ?? ""),
+            sku: "", // Clear SKU so fresh unique SKUs are generated on save
+          })),
+          isFeatured: Boolean(src.isFeatured),
+          isActive: src.isActive !== undefined ? Boolean(src.isActive) : true,
+          designName: src.designName ? `${src.designName}-${suffix}` : suffix,
+          richDescription: src.richDescription || "",
+        })
+        toast.success(`Loaded "${src.name}" as template`)
+      } catch (error) {
+        console.error("Failed to duplicate product:", error)
+        toast.error("Could not load product template")
+      }
+    }
+    loadSourceProduct()
+  }, [duplicateId])
+
   /* ---------- Product fields ---------- */
   const handleChange = (e) => {
     const { name, value } = e.target
@@ -95,6 +142,30 @@ export default function NewProductPage() {
       ...prev,
       images: prev.images.filter((_, i) => i !== index),
     }))
+  }
+
+  const [draggedImageIndex, setDraggedImageIndex] = useState(null)
+
+  const moveExtraImage = (index, direction) => {
+    const targetIndex = index + direction
+    if (targetIndex < 0 || targetIndex >= formData.images.length) return
+    setFormData((prev) => {
+      const next = [...prev.images]
+      const [moved] = next.splice(index, 1)
+      next.splice(targetIndex, 0, moved)
+      return { ...prev, images: next }
+    })
+  }
+
+  const handleImageDrop = (dropIndex) => {
+    if (draggedImageIndex === null || draggedImageIndex === dropIndex) return
+    setFormData((prev) => {
+      const next = [...prev.images]
+      const [moved] = next.splice(draggedImageIndex, 1)
+      next.splice(dropIndex, 0, moved)
+      return { ...prev, images: next }
+    })
+    setDraggedImageIndex(null)
   }
 
   /* ---------- Variants ---------- */
@@ -228,7 +299,11 @@ export default function NewProductPage() {
       }
 
       formData.images.forEach((img) => {
-        fd.append("images", img)
+        if (img instanceof File) {
+          fd.append("images", img)
+        } else if (typeof img === "string") {
+          fd.append("imageURLs", img)
+        }
       })
 
       fd.append("variants", JSON.stringify(
@@ -257,7 +332,15 @@ export default function NewProductPage() {
       </Link>
 
       <div className="bg-white border rounded-2xl shadow-sm p-6 md:p-8">
-        <h1 className="text-2xl font-semibold mb-8">Add New Product</h1>
+        <h1 className="text-2xl font-semibold mb-4">
+          {duplicatedFromName ? "Duplicate Product" : "Add New Product"}
+        </h1>
+
+        {duplicatedFromName && (
+          <div className="mb-6 p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-sm">
+            <strong>Duplicating from "{duplicatedFromName}":</strong> Product Name and Design Name have been given unique suffixes, and variant SKUs will be freshly generated on save so there is no conflict.
+          </div>
+        )}
 
         <form onSubmit={handleSubmit} className="space-y-10">
           {/* Product Info */}
@@ -496,18 +579,52 @@ export default function NewProductPage() {
                   {formData.images.length > 0 && (
                     <div className="grid grid-cols-4 sm:grid-cols-5 gap-3">
                       {formData.images.map((img, i) => (
-                        <div key={i} className="relative group aspect-square">
+                        <div
+                          key={i}
+                          draggable
+                          onDragStart={() => setDraggedImageIndex(i)}
+                          onDragOver={(e) => e.preventDefault()}
+                          onDrop={() => handleImageDrop(i)}
+                          onDragEnd={() => setDraggedImageIndex(null)}
+                          className={`relative group aspect-square cursor-move ${draggedImageIndex === i ? "opacity-50" : ""}`}
+                        >
                           <img
                             src={getPreviewSrc(img)}
                             className="w-full h-full rounded-xl border border-border object-cover shadow-sm transition-transform group-hover:scale-[1.02]"
                           />
+                          <span className="absolute top-1.5 left-1.5 bg-black/65 text-white text-[10px] font-bold px-1.5 py-0.5 rounded">
+                            #{i + 1}
+                          </span>
                           <button
                             type="button"
                             onClick={() => removeExtraImage(i)}
-                            className="absolute -top-2 -right-2 bg-white rounded-full p-1.5 text-red-500 shadow-lg opacity-0 group-hover:opacity-100 transition-all hover:scale-110 border border-red-50"
+                            className="absolute -top-2 -right-2 bg-white rounded-full p-1.5 text-red-500 shadow-lg opacity-0 group-hover:opacity-100 transition-all hover:scale-110 border border-red-50 cursor-pointer"
+                            title="Remove image"
                           >
                             <Trash2 size={14} />
                           </button>
+                          {formData.images.length > 1 && (
+                            <div className="absolute bottom-1.5 left-1/2 -translate-x-1/2 flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity bg-black/70 rounded-full px-1.5 py-0.5">
+                              <button
+                                type="button"
+                                disabled={i === 0}
+                                onClick={() => moveExtraImage(i, -1)}
+                                className="p-0.5 text-white hover:text-sky-300 disabled:opacity-30 cursor-pointer"
+                                title="Move earlier"
+                              >
+                                <ChevronLeft size={14} />
+                              </button>
+                              <button
+                                type="button"
+                                disabled={i === formData.images.length - 1}
+                                onClick={() => moveExtraImage(i, 1)}
+                                className="p-0.5 text-white hover:text-sky-300 disabled:opacity-30 cursor-pointer"
+                                title="Move later"
+                              >
+                                <ChevronRight size={14} />
+                              </button>
+                            </div>
+                          )}
                         </div>
                       ))}
                     </div>
@@ -824,5 +941,13 @@ export default function NewProductPage() {
         />
       </div>
     </div>
+  )
+}
+
+export default function NewProductPage() {
+  return (
+    <Suspense fallback={<div className="p-8 text-center text-sm text-gray-500">Loading product form...</div>}>
+      <NewProductContent />
+    </Suspense>
   )
 }
