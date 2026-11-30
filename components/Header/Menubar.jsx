@@ -23,7 +23,10 @@ const Menubar = ({ menus = [], settings = {} }) => {
   const setIsCartOpen = cart?.setIsCartOpen || (() => {});
 
   const storeName = settings?.storeName || "Importila";
-  const storeLogo = settings?.storeLogo || "/logo.svg";
+  const rawLogo = settings?.storeLogo;
+  const storeLogo =
+    (typeof rawLogo === "string" ? rawLogo : (rawLogo?.secure_url || rawLogo?.url)) ||
+    "/logo.svg";
   const storeDisplayMode = settings?.storeDisplayMode || "logo_only";
 
   // Extract items for Header Navigation

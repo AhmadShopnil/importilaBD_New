@@ -84,8 +84,9 @@ export default function GeneralSettingsPage() {
                 credentials: "include"
             })
             const data = await res.json()
-            if (res.ok && data.url) {
-                setSettings(prev => ({ ...prev, [fieldKey]: data.url }))
+            const uploadedUrl = typeof data.url === "string" ? data.url : (data.url?.secure_url || data.url?.url || "")
+            if (res.ok && uploadedUrl) {
+                setSettings(prev => ({ ...prev, [fieldKey]: uploadedUrl }))
                 toast.success("Image uploaded successfully")
             } else {
                 toast.error(data.error || "Failed to upload image")

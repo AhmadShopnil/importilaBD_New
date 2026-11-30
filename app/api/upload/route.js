@@ -15,9 +15,10 @@ export async function POST(request) {
             return NextResponse.json({ error: "No file provided" }, { status: 400 })
         }
 
-        const url = await uploadToCloudinary(file, folder)
+        const result = await uploadToCloudinary(file, folder)
+        const url = typeof result === "string" ? result : (result?.secure_url || result?.url || "")
 
-        return NextResponse.json({ url })
+        return NextResponse.json({ url, result })
     } catch (error) {
         console.error("Upload error:", error)
         return NextResponse.json({ error: "Upload failed" }, { status: 500 })
