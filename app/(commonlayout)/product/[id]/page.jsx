@@ -50,14 +50,58 @@ export default async function ProductPage({ params }) {
     if (rawProduct && !rawProduct.isTrashed) {
       product = JSON.parse(JSON.stringify(rawProduct))
 
-      const rawRelated = await db.collection("products")
-        .find({
-          _id: { $ne: rawProduct._id },
-          isActive: true,
-          isTrashed: false,
-        })
-        .limit(4)
-        .toArray()
+      // Extract category tokens (supports objects { _id, name, slug } and string IDs/slugs)
+      const catTokens = []
+      if (Array.isArray(rawProduct.categories)) {
+        for (const c of rawProduct.categories) {
+          if (!c) continue
+          if (typeof c === "object") {
+            if (c._id) catTokens.push(String(c._id))
+            if (c.slug) catTokens.push(String(c.slug))
+          } else {
+            catTokens.push(String(c))
+          }
+        }
+      } else if (rawProduct.category) {
+        catTokens.push(String(rawProduct.category))
+      }
+
+      const baseFilter = {
+        _id: { $ne: rawProduct._id },
+        isActive: { $ne: false },
+        isTrashed: { $ne: true },
+      }
+
+      let rawRelated = []
+      if (catTokens.length > 0) {
+        rawRelated = await db.collection("products")
+          .find({
+            ...baseFilter,
+            $or: [
+              { categories: { $in: catTokens } },
+              { "categories._id": { $in: catTokens } },
+              { "categories.slug": { $in: catTokens } },
+            ],
+          })
+          .sort({ createdAt: -1 })
+          .limit(4)
+          .toArray()
+      }
+
+      // Fallback: fill up to 4 items if fewer than 4 exist in the same category
+      if (rawRelated.length < 4) {
+        const excludeIds = [rawProduct._id, ...rawRelated.map((r) => r._id)]
+        const more = await db.collection("products")
+          .find({
+            _id: { $nin: excludeIds },
+            isActive: { $ne: false },
+            isTrashed: { $ne: true },
+          })
+          .sort({ createdAt: -1 })
+          .limit(4 - rawRelated.length)
+          .toArray()
+        rawRelated = [...rawRelated, ...more]
+      }
 
       relatedProducts = JSON.parse(JSON.stringify(rawRelated))
     }

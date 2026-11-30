@@ -13,6 +13,8 @@ import {
   Plus,
   Ruler,
   ChevronRight,
+  ZoomIn,
+  X,
 } from "lucide-react";
 import Container from "@/components/Container";
 import { useCart } from "@/context/CartContext";
@@ -27,6 +29,7 @@ const ProductDetailsClient = ({ product, relatedProducts = [], whatsappNumber = 
   );
   const [quantity, setQuantity] = useState(1);
   const [isCheckoutModalOpen, setIsCheckoutModalOpen] = useState(false);
+  const [isSizeChartModalOpen, setIsSizeChartModalOpen] = useState(false);
   const [activeTab, setActiveTab] = useState("description");
 
   useEffect(() => {
@@ -553,29 +556,57 @@ const ProductDetailsClient = ({ product, relatedProducts = [], whatsappNumber = 
 
           {activeTab === "size-chart" && product.sizeChart && (
             <div className="space-y-3 max-w-3xl">
-              <p className="text-sm text-gray-500">
-                Measurement guide in inches for this product:
-              </p>
-              <div className="relative w-full aspect-[2/1] rounded-md overflow-hidden border border-gray-200 bg-gray-50">
-                <Image
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-sm text-gray-600">
+                  Measurement guide in inches for this product:
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setIsSizeChartModalOpen(true)}
+                  className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-[#1C546D] hover:underline cursor-pointer shrink-0"
+                >
+                  <ZoomIn className="w-4 h-4" />
+                  <span>Full View</span>
+                </button>
+              </div>
+              <div
+                onClick={() => setIsSizeChartModalOpen(true)}
+                className="relative w-full rounded-xl overflow-hidden border border-gray-200 bg-white shadow-xs cursor-zoom-in group"
+              >
+                <img
                   src={product.sizeChart}
                   alt="Size Chart"
-                  fill
-                  className="object-contain"
-                  sizes="(max-width: 1024px) 100vw, 750px"
+                  className="w-full h-auto max-h-[650px] object-contain mx-auto"
                 />
+                <div className="absolute bottom-3 right-3 bg-black/70 text-white text-xs font-medium px-2.5 py-1 rounded-full flex items-center gap-1.5 opacity-90 group-hover:opacity-100">
+                  <ZoomIn className="w-3.5 h-3.5" />
+                  <span>Tap to Zoom</span>
+                </div>
               </div>
             </div>
           )}
         </div>
 
-        {/* Related Products */}
+        {/* Recommended / Similar Products */}
         {relatedProducts.length > 0 && (
-          <div className="space-y-4">
-            <h3 className="text-xl sm:text-2xl font-bold text-gray-900">
-              Related Products
-            </h3>
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 sm:gap-4">
+          <div className="space-y-5 pt-4 border-t border-gray-100">
+            <div className="flex items-center justify-between">
+              <div>
+                <h3 className="text-xl sm:text-2xl font-bold text-[#1C546D]">
+                  Recommended for You
+                </h3>
+                <p className="text-sm text-gray-500 mt-0.5">
+                  Similar products you may also like
+                </p>
+              </div>
+              <Link
+                href="/shop"
+                className="text-sm font-semibold text-[#1C546D] hover:underline shrink-0"
+              >
+                View All →
+              </Link>
+            </div>
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 sm:gap-5">
               {relatedProducts.map((p) => (
                 <ProductCard key={p._id} product={p} />
               ))}
@@ -583,6 +614,40 @@ const ProductDetailsClient = ({ product, relatedProducts = [], whatsappNumber = 
           </div>
         )}
       </Container>
+
+      {/* Size Chart Full-Screen Zoom Modal */}
+      {isSizeChartModalOpen && product.sizeChart && (
+        <div
+          onClick={() => setIsSizeChartModalOpen(false)}
+          className="fixed inset-0 z-[200] bg-black/80 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="relative bg-white rounded-2xl max-w-4xl w-full max-h-[90vh] overflow-auto p-3 sm:p-5 shadow-2xl"
+          >
+            <div className="flex items-center justify-between pb-3 mb-3 border-b border-gray-100 sticky top-0 bg-white z-10">
+              <h3 className="text-base sm:text-lg font-bold text-[#1C546D] flex items-center gap-2">
+                <Ruler className="w-4 h-4" /> Size Measurement Guide
+              </h3>
+              <button
+                type="button"
+                onClick={() => setIsSizeChartModalOpen(false)}
+                className="p-1.5 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-700 cursor-pointer"
+                aria-label="Close size chart"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <div className="overflow-x-auto">
+              <img
+                src={product.sizeChart}
+                alt="Size Chart Full View"
+                className="w-full min-w-[320px] h-auto object-contain mx-auto rounded-lg"
+              />
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Checkout Modal */}
       {isCheckoutModalOpen && (

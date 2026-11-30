@@ -16,14 +16,11 @@ const SizeChartProductPage = ({ sizeChart }) => {
                     <h3 className="text-xl md:text-2xl font-black text-center mb-4 text-[#1C546D]">
                         Size Measurement Guide
                     </h3>
-                    <div className="relative w-full aspect-[2/1] rounded-2xl overflow-hidden border border-border bg-white shadow-sm">
-                        <Image
+                    <div className="relative w-full rounded-2xl overflow-hidden border border-border bg-white shadow-sm p-2">
+                        <img
                             src={sizeChart}
                             alt="Product Size Chart"
-                            fill
-                            className="object-contain"
-                            sizes="(max-width: 640px) 100vw, (max-width: 1024px) 90vw, 1000px"
-                            priority
+                            className="w-full h-auto max-h-[650px] object-contain mx-auto"
                         />
                     </div>
                 </div>
