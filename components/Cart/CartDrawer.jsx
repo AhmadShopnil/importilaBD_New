@@ -5,7 +5,7 @@ import { X, Minus, Plus, ShoppingBag, Trash2, ArrowRight } from "lucide-react"
 import { useEffect, useState } from "react"
 import CheckoutModal from "./CheckoutModal"
 
-const CartDrawer = () => {
+const CartDrawer = ({ freeDeliveryMinItems = 3 }) => {
     const {
         isCartOpen,
         setIsCartOpen,
@@ -63,20 +63,20 @@ const CartDrawer = () => {
                     </div>
 
                     {/* Free Shipping Incentive */}
-                    {cartItems.length > 0 && (
+                    {cartItems.length > 0 && Number(freeDeliveryMinItems) > 0 && (
                         <div className="mx-6 p-3.5 bg-primary/5 rounded-lg border border-primary/10">
                             <div className="flex items-center justify-between mb-2">
                                 <p className="text-[10px] font-black uppercase tracking-tighter text-primary">
-                                    {cartItems.reduce((acc, item) => acc + item.quantity, 0) >= 3
+                                    {cartItems.reduce((acc, item) => acc + item.quantity, 0) >= Number(freeDeliveryMinItems)
                                         ? "🎉 Free Shipping Applied!"
-                                        : `Add ${3 - cartItems.reduce((acc, item) => acc + item.quantity, 0)} more items for Free Shipping`}
+                                        : `Add ${Number(freeDeliveryMinItems) - cartItems.reduce((acc, item) => acc + item.quantity, 0)} more items for Free Shipping`}
                                 </p>
-                                <p className="text-[10px] font-bold text-muted-foreground">Threshold: 3 Items</p>
+                                <p className="text-[10px] font-bold text-muted-foreground">Threshold: {freeDeliveryMinItems} Items</p>
                             </div>
                             <div className="h-1.5 w-full bg-primary/10 rounded-full overflow-hidden">
                                 <div
                                     className="h-full bg-primary transition-all duration-1000"
-                                    style={{ width: `${Math.min((cartItems.reduce((acc, item) => acc + item.quantity, 0) / 3) * 100, 100)}%` }}
+                                    style={{ width: `${Math.min((cartItems.reduce((acc, item) => acc + item.quantity, 0) / Number(freeDeliveryMinItems)) * 100, 100)}%` }}
                                 />
                             </div>
                         </div>

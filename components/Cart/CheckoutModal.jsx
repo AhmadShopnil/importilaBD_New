@@ -13,7 +13,7 @@ const CheckoutModal = ({ isOpen, onClose, items, total }) => {
     const { clearCart } = useCart()
     const [loading, setLoading] = useState(false)
     const [deliveryLocation, setDeliveryLocation] = useState("inside") // "inside" or "outside"
-    const [shippingRates, setShippingRates] = useState({ inside: 60, outside: 120 })
+    const [shippingRates, setShippingRates] = useState({ inside: 60, outside: 120, freeMinItems: 3 })
     const [customerInfo, setCustomerInfo] = useState({
         name: "",
         phone: "",
@@ -29,8 +29,9 @@ const CheckoutModal = ({ isOpen, onClose, items, total }) => {
                 if (res.ok) {
                     const data = await res.json()
                     setShippingRates({
-                        inside: data.insideDhakaCharge || 60,
-                        outside: data.outsideDhakaCharge || 120
+                        inside: data.insideDhakaCharge !== undefined ? Number(data.insideDhakaCharge) : 60,
+                        outside: data.outsideDhakaCharge !== undefined ? Number(data.outsideDhakaCharge) : 120,
+                        freeMinItems: data.freeDeliveryMinItems !== undefined ? Number(data.freeDeliveryMinItems) : 3,
                     })
                 }
             } catch (err) {
@@ -53,9 +54,11 @@ const CheckoutModal = ({ isOpen, onClose, items, total }) => {
             const itemPrice = Number(item.offerPrice > 0 ? item.offerPrice : item.price) || 0
             return acc + (itemPrice * (Number(item.quantity) || 1))
           }, 0)
-    const insideCharge = Number(shippingRates?.inside) || 60
-    const outsideCharge = Number(shippingRates?.outside) || 120
-    const shippingCharge = totalItems >= 3 ? 0 : (deliveryLocation === "inside" ? insideCharge : outsideCharge)
+    const insideCharge = Number(shippingRates?.inside ?? 60)
+    const outsideCharge = Number(shippingRates?.outside ?? 120)
+    const freeMinItems = Number(shippingRates?.freeMinItems ?? 3)
+    const isFreeShipping = freeMinItems > 0 && totalItems >= freeMinItems
+    const shippingCharge = isFreeShipping ? 0 : (deliveryLocation === "inside" ? insideCharge : outsideCharge)
     const finalTotal = calculatedSubtotal + shippingCharge
 
     if (!isOpen) return null
@@ -278,7 +281,7 @@ const CheckoutModal = ({ isOpen, onClose, items, total }) => {
                                     )}
                                 </button>
                                 <p className="text-[10px] text-center text-gray-500 mt-2">
-                                    {totalItems >= 3 ? "Free shipping applied for 3+ items!" : "Cash on delivery available nationwide."}
+                                    {isFreeShipping ? `Free shipping applied for ${freeMinItems}+ items!` : "Cash on delivery available nationwide."}
                                 </p>
                             </div>
                         </form>

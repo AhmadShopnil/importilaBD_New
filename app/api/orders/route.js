@@ -381,10 +381,12 @@ export async function POST(request) {
 
     const admin = await getAdminAuth().catch(() => null)
 
-    // Shipping calculation (free shipping on 3 or more items store policy; admin can override on manual orders)
+    // Shipping calculation (configurable free shipping threshold; admin can override on manual orders)
     const insideCharge = settings?.insideDhakaCharge !== undefined ? Number(settings.insideDhakaCharge) : 60
     const outsideCharge = settings?.outsideDhakaCharge !== undefined ? Number(settings.outsideDhakaCharge) : 120
-    const defaultShipping = totalItemCount >= 3 ? 0 : (body.deliveryLocation === "outside" ? outsideCharge : insideCharge)
+    const freeMinItems = settings?.freeDeliveryMinItems !== undefined ? Number(settings.freeDeliveryMinItems) : 3
+    const qualifiesFreeShipping = freeMinItems > 0 && totalItemCount >= freeMinItems
+    const defaultShipping = qualifiesFreeShipping ? 0 : (body.deliveryLocation === "outside" ? outsideCharge : insideCharge)
     const verifiedShipping = (admin && body.shippingCharge !== undefined && body.shippingCharge !== null)
       ? Math.max(0, Number(body.shippingCharge) || 0)
       : defaultShipping

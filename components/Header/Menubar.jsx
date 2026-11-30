@@ -57,7 +57,7 @@ const Menubar = ({ menus = [], settings = {} }) => {
 
   return (
     <header className="bg-white/95 backdrop-blur-xs sticky top-0 z-50 border-b border-gray-200 shadow-xs">
-      <Container className="flex items-center justify-between h-[72px] sm:h-20 px-4">
+      <Container className="flex items-center justify-between min-h-[72px] sm:min-h-20 py-2 px-4">
         {/* Mobile Menu Button */}
         <div className="flex items-center gap-2 lg:hidden">
           <button
@@ -75,7 +75,7 @@ const Menubar = ({ menus = [], settings = {} }) => {
             <img
               src={storeLogo}
               alt={storeName}
-              className="h-12 sm:h-14 w-auto max-w-[185px] sm:max-w-[240px] object-contain transition-transform duration-200 hover:scale-[1.02]"
+              className="max-h-14 sm:max-h-16 w-auto max-w-[185px] sm:max-w-[240px] object-contain transition-transform duration-200 hover:scale-[1.02]"
             />
           )}
           {(storeDisplayMode === "name_only" || storeDisplayMode === "both" || !storeLogo) && (

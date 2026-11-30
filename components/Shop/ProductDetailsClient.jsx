@@ -20,7 +20,7 @@ import CheckoutModal from "@/components/Cart/CheckoutModal";
 import { trackViewItem } from "@/utils/gtm";
 import { ProductCard } from "@/components/Home/ProductList/ProductList";
 
-const ProductDetailsClient = ({ product, relatedProducts = [], whatsappNumber = "" }) => {
+const ProductDetailsClient = ({ product, relatedProducts = [], whatsappNumber = "", freeDeliveryMinItems = 3 }) => {
   const { addToCart } = useCart();
   const [selectedImage, setSelectedImage] = useState(
     product.featuredImage || "/placeholder.svg"
@@ -498,7 +498,9 @@ const ProductDetailsClient = ({ product, relatedProducts = [], whatsappNumber = 
               {/* Trust Badges */}
               <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs sm:text-sm text-gray-500 pt-1">
                 <span className="flex items-center gap-1">✓ Cash on Delivery</span>
-                <span className="flex items-center gap-1">✓ Free Delivery on 3+ items</span>
+                {Number(freeDeliveryMinItems) > 0 && (
+                  <span className="flex items-center gap-1">✓ Free Delivery on {freeDeliveryMinItems}+ items</span>
+                )}
                 <span className="flex items-center gap-1">✓ 7 Days Easy Return</span>
               </div>
             </div>

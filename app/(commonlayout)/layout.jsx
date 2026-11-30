@@ -65,7 +65,7 @@ export default async function RootLayout({ children }) {
           {children}
           <BottomAppBar />
           <Footer menus={menus} settings={settings} />
-          <CartDrawer />
+          <CartDrawer freeDeliveryMinItems={settings?.freeDeliveryMinItems !== undefined ? Number(settings.freeDeliveryMinItems) : 3} />
         </ProductSelectionProvider>
       </CartProvider>
     </>

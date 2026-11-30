@@ -75,6 +75,7 @@ export default async function ProductPage({ params }) {
         product={product}
         relatedProducts={relatedProducts}
         whatsappNumber={settings?.whatsappNumber || ""}
+        freeDeliveryMinItems={settings?.freeDeliveryMinItems !== undefined ? Number(settings.freeDeliveryMinItems) : 3}
       />
     </main>
   )

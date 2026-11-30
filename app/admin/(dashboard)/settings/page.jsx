@@ -35,6 +35,7 @@ export default function GeneralSettingsPage() {
         timeFormat: "12h",
         insideDhakaCharge: 60,
         outsideDhakaCharge: 120,
+        freeDeliveryMinItems: 3,
         lowStockThreshold: 10,
         termsAndConditions: ""
     })
@@ -355,6 +356,21 @@ export default function GeneralSettingsPage() {
                             className="w-full px-4 py-3 border border-border rounded-lg focus:ring-2 focus:ring-[#1E556E] outline-none"
                             placeholder="120"
                         />
+                    </div>
+
+                    <div className="md:col-span-2">
+                        <label className="block text-base font-semibold mb-2">Free Delivery Minimum Items</label>
+                        <input
+                            type="number"
+                            min="0"
+                            value={settings.freeDeliveryMinItems ?? 3}
+                            onChange={(e) => setSettings({ ...settings, freeDeliveryMinItems: Math.max(0, Number(e.target.value) || 0) })}
+                            className="w-full px-4 py-3 border border-border rounded-lg focus:ring-2 focus:ring-[#1E556E] outline-none"
+                            placeholder="3"
+                        />
+                        <p className="text-sm text-muted-foreground mt-1">
+                            Customers get free delivery when ordering this many or more items (e.g. 3). Set to 0 to disable free delivery offer.
+                        </p>
                     </div>
                 </div>
             </div>

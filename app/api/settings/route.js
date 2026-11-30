@@ -38,6 +38,7 @@ export async function GET() {
                 metaTitle: "Kids Shop - Quality Kids Clothing",
                 metaDescription: "Shop for quality kids clothing with fun designs",
                 lowStockThreshold: 10,
+                freeDeliveryMinItems: 3,
                 orderPrefix: "KS",
                 enableGTM: false,
                 enableFBPixel: false,

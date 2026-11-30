@@ -44,7 +44,7 @@ export default function ManualOrderEntry() {
         totalAmount: 0, // This will be subtotal + shipping - discount
     })
 
-    const [shippingRates, setShippingRates] = useState({ inside: 60, outside: 120 })
+    const [shippingRates, setShippingRates] = useState({ inside: 60, outside: 120, freeMinItems: 3 })
 
     useEffect(() => {
         const fetchRates = async () => {
@@ -53,8 +53,9 @@ export default function ManualOrderEntry() {
                 if (res.ok) {
                     const data = await res.json()
                     setShippingRates({
-                        inside: data.insideDhakaCharge || 60,
-                        outside: data.outsideDhakaCharge || 120
+                        inside: data.insideDhakaCharge !== undefined ? Number(data.insideDhakaCharge) : 60,
+                        outside: data.outsideDhakaCharge !== undefined ? Number(data.outsideDhakaCharge) : 120,
+                        freeMinItems: data.freeDeliveryMinItems !== undefined ? Number(data.freeDeliveryMinItems) : 3,
                     })
                 }
             } catch (err) {
@@ -67,12 +68,12 @@ export default function ManualOrderEntry() {
     useEffect(() => {
         setFormData(prev => {
             const charge = prev.deliveryLocation === "inside" ? shippingRates.inside : shippingRates.outside
-            // Rule from frontend: 3+ items is free shipping (for regular)
             const totalItems = prev.items.reduce((acc, item) => acc + (item.quantity || 1), 0)
+            const freeMin = Number(shippingRates.freeMinItems ?? 3)
 
-            // For regular: 6+ items free. For combo: always use selected charge.
+            // For regular: free delivery if freeMin > 0 and totalItems >= freeMin. For combo: always use selected charge.
             const actualCharge = (orderType === "regular")
-                ? (totalItems >= 6 ? 0 : charge)
+                ? (freeMin > 0 && totalItems >= freeMin ? 0 : charge)
                 : charge
 
             return {
