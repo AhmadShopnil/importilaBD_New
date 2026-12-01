@@ -3,6 +3,7 @@ import { NextResponse } from "next/server"
 import { getAdminAuth } from "@/lib/auth"
 import { ObjectId } from "mongodb"
 import { clearCache } from "@/lib/cache"
+import { revalidateStore } from "@/lib/revalidateStore"
 
 export async function GET(request, context) {
     try {
@@ -63,6 +64,7 @@ export async function PUT(request, context) {
         }
 
         clearCache("sliders_")
+        revalidateStore("sliders")
         return NextResponse.json({ message: "Slider updated successfully" })
     } catch (error) {
         console.error("PUT /api/sliders/[id] error:", error)
@@ -85,6 +87,7 @@ export async function DELETE(request, context) {
         }
 
         clearCache("sliders_")
+        revalidateStore("sliders")
         return NextResponse.json({ message: "Slider deleted successfully" })
     } catch (error) {
         console.error("DELETE /api/sliders/[id] error:", error)

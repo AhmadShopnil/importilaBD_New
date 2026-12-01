@@ -3,6 +3,7 @@ import { NextResponse } from "next/server"
 import { getAdminAuth } from "@/lib/auth"
 import { ObjectId } from "mongodb"
 import { clearCache } from "@/lib/cache"
+import { revalidateStore } from "@/lib/revalidateStore"
 
 export async function POST(request, context) {
   const admin = await getAdminAuth()
@@ -43,6 +44,7 @@ export async function POST(request, context) {
     )
 
     clearCache("sliders_")
+    revalidateStore("sliders")
 
     const updatedSliders = await db
       .collection("sliders")

@@ -1,18 +1,17 @@
 import ShopPage from "@/components/Shop/ShopPage";
-import { connectToDatabase } from "@/lib/mongodb";
+import { getActiveCategories } from "@/lib/dataService";
 
-export const dynamic = "force-dynamic";
-export const revalidate = 0;
+export const revalidate = 300;
 
 export async function generateMetadata({ params }) {
   try {
     const resolvedParams = await params;
     const slug = resolvedParams.slug;
-    const { db } = await connectToDatabase();
+    const allCategories = await getActiveCategories();
 
-    const category = await db.collection("categories").findOne({
-      $or: [{ slug }, { _id: slug }],
-    });
+    const category = allCategories.find(
+      (c) => c.slug === slug || c._id === slug
+    );
 
     if (category) {
       return {

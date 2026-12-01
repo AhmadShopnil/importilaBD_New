@@ -4,6 +4,7 @@ import { uploadToCloudinary } from "@/lib/cloudinary"
 import { ObjectId } from "mongodb"
 import { getAdminAuth } from "@/lib/auth"
 import { clearCache } from "@/lib/cache"
+import { revalidateStore } from "@/lib/revalidateStore"
 
 /* ================= GET ================= */
 export async function GET(request, context) {
@@ -181,6 +182,7 @@ export async function PUT(request, context) {
     }
 
     clearCache("combos_")
+    revalidateStore("combos")
     return NextResponse.json({ success: true })
   } catch (error) {
     console.error("PUT /api/combos/[id] error:", error)
@@ -206,6 +208,7 @@ export async function DELETE(request, context) {
     }
 
     clearCache("combos_")
+    revalidateStore("combos")
     return NextResponse.json({ message: "Combo deleted successfully" })
   } catch (error) {
     console.error("DELETE /api/combos/[id] error:", error)

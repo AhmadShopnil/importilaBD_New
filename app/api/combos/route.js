@@ -4,6 +4,7 @@ import { uploadToCloudinary } from "@/lib/cloudinary";
 import { getAdminAuth } from "@/lib/auth";
 import { ObjectId } from "mongodb";
 import { getCached, setCached, clearCache } from "@/lib/cache";
+import { revalidateStore } from "@/lib/revalidateStore";
 
 /* ================= GET ================= */
 export async function GET() {
@@ -184,6 +185,7 @@ export async function POST(request) {
     });
 
     clearCache("combos_")
+    revalidateStore("combos")
     return NextResponse.json(
       { _id: result.insertedId },
       { status: 201 }

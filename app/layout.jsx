@@ -13,7 +13,7 @@ const anekBangla = Anek_Bangla({
   display: "swap",
 })
 
-export const dynamic = "force-dynamic"
+export const revalidate = 300
 
 const geist = Geist({ subsets: ["latin"], variable: "--font-geist" })
 const geistMono = Geist_Mono({ subsets: ["latin"], variable: "--font-geist-mono" })

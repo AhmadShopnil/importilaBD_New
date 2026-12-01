@@ -3,6 +3,8 @@ import ComboLandingPage from "@/components/landing/ComboLandingPage"
 import { getComboBySlug } from "@/lib/dataService"
 import { getSliders } from "@/utils/apiActions"
 
+export const revalidate = 300
+
 export async function generateMetadata({ params }) {
   const { slug } = await params
   const combo = await getComboBySlug(slug)

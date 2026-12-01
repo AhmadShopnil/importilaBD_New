@@ -2,6 +2,7 @@ import { connectToDatabase } from "@/lib/mongodb"
 import { NextResponse } from "next/server"
 import { getAdminAuth } from "@/lib/auth"
 import { getCached, setCached, clearCache } from "@/lib/cache"
+import { revalidateStore } from "@/lib/revalidateStore"
 
 export async function GET() {
     try {
@@ -94,6 +95,7 @@ export async function PUT(request) {
 
         clearCache("settings_general")
         clearCache("admin_general_settings")
+        revalidateStore("settings")
         return NextResponse.json({ success: true, result })
     } catch (error) {
         console.error("PUT /api/settings error:", error)

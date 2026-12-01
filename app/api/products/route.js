@@ -4,6 +4,7 @@ import { uploadToCloudinary } from "@/lib/cloudinary"
 import { getAdminAuth } from "@/lib/auth"
 import { assignSKUs } from "@/lib/sku"
 import { ObjectId } from "mongodb"
+import { revalidateStore } from "@/lib/revalidateStore"
 
 /* ================= GET ================= */
 export async function GET(request) {
@@ -287,6 +288,7 @@ export async function POST(request) {
       updatedAt: new Date(),
     })
 
+    revalidateStore("products")
     return NextResponse.json(
       { _id: result.insertedId },
       { status: 201 }

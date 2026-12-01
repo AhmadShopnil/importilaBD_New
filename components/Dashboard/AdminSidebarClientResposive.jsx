@@ -18,6 +18,7 @@ import {
   LogOut,
   GalleryVertical,
   MessageSquare,
+  Mail,
   Image as ImageIcon,
   Users,
 } from "lucide-react"
@@ -52,6 +53,7 @@ const adminNavItems = [
     ],
   },
   { label: "Reviews", href: "/admin/reviews", icon: MessageSquare },
+  { label: "Messages", href: "/admin/messages", icon: Mail },
   { label: "Settings", href: "/admin/settings", icon: Settings },
   { label: "Users", href: "/admin/users", icon: Users, role: "super_admin" },
 ]

@@ -3,6 +3,7 @@ import { ObjectId } from "mongodb"
 import { NextResponse } from "next/server"
 import { getAdminAuth } from "@/lib/auth"
 import { clearCache } from "@/lib/cache"
+import { revalidateStore } from "@/lib/revalidateStore"
 
 export async function PUT(request, context) {
   const admin = await getAdminAuth()
@@ -32,6 +33,7 @@ export async function PUT(request, context) {
     }
 
     clearCache("categories_")
+    revalidateStore("categories")
     return NextResponse.json({ message: "Category updated" })
   } catch (error) {
     console.error("PUT /api/categories/[id] error:", error)
@@ -56,6 +58,7 @@ export async function DELETE(request, context) {
     }
 
     clearCache("categories_")
+    revalidateStore("categories")
     return NextResponse.json({ message: "Category deleted" })
   } catch (error) {
     console.error("DELETE /api/categories/[id] error:", error)

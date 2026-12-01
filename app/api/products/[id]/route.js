@@ -4,6 +4,7 @@ import { NextResponse } from "next/server"
 import { uploadToCloudinary } from "@/lib/cloudinary"
 import { getAdminAuth } from "@/lib/auth"
 import { assignSKUsOnUpdate } from "@/lib/sku"
+import { revalidateStore } from "@/lib/revalidateStore"
 
 /* ================= GET ================= */
 export async function GET(request, context) {
@@ -214,6 +215,7 @@ export async function PUT(request, context) {
       )
     }
 
+    revalidateStore("products", [`/product/${id}`])
     return NextResponse.json({ message: "Product updated successfully" })
   } catch (error) {
     console.error("PUT product error:", error)
@@ -256,6 +258,7 @@ export async function DELETE(request, context) {
           { status: 404 }
         )
       }
+      revalidateStore("products", [`/product/${id}`])
       return NextResponse.json({ message: "Product permanently deleted" })
     } else {
       const result = await db.collection("products").updateOne(
@@ -269,6 +272,7 @@ export async function DELETE(request, context) {
           { status: 404 }
         )
       }
+      revalidateStore("products", [`/product/${id}`])
       return NextResponse.json({ message: "Product moved to trash" })
     }
   } catch (error) {

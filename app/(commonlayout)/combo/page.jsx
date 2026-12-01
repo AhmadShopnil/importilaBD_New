@@ -4,6 +4,8 @@ import Image from 'next/image'
 import Container from '@/components/Container'
 import Link from 'next/link'
 
+export const revalidate = 300
+
 export default async function page() {
     const combos = await getStoreCombos()
 

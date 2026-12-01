@@ -2,6 +2,7 @@ import { connectToDatabase } from "@/lib/mongodb"
 import { NextResponse } from "next/server"
 import { getAdminAuth } from "@/lib/auth"
 import { getCached, setCached, clearCache } from "@/lib/cache"
+import { revalidateStore } from "@/lib/revalidateStore"
 
 export async function GET(request) {
     try {
@@ -53,6 +54,7 @@ export async function POST(request) {
         })
 
         clearCache("sliders_")
+        revalidateStore("sliders")
         return NextResponse.json({ _id: result.insertedId }, { status: 201 })
     } catch (error) {
         console.error("POST /api/sliders error:", error)

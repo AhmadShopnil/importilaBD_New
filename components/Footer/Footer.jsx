@@ -5,6 +5,7 @@ import { Phone, Mail, MapPin, MessageCircle } from "lucide-react";
 const DEFAULT_FOOTER_LINKS = [
   { label: "Shop", url: "/shop" },
   { label: "Combos", url: "/combo" },
+  { label: "Contact Us", url: "/contact" },
   { label: "Terms & Conditions", url: "/terms-and-conditions" },
 ];
 

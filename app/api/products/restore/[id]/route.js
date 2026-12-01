@@ -1,6 +1,7 @@
 import { connectToDatabase } from "@/lib/mongodb"
 import { ObjectId } from "mongodb"
 import { NextResponse } from "next/server"
+import { revalidateStore } from "@/lib/revalidateStore"
 
 export async function POST(request, context) {
     try {
@@ -27,6 +28,7 @@ export async function POST(request, context) {
             )
         }
 
+        revalidateStore("products", [`/product/${id}`])
         return NextResponse.json({ message: "Product restored successfully" })
     } catch (error) {
         console.error("RESTORE product error:", error)

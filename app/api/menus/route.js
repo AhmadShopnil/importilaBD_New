@@ -3,6 +3,7 @@ import { NextResponse } from "next/server"
 import { getAdminAuth } from "@/lib/auth"
 import { ObjectId } from "mongodb"
 import { getCached, setCached, clearCache } from "@/lib/cache"
+import { revalidateStore } from "@/lib/revalidateStore"
 
 const INITIAL_MENUS = [
   {
@@ -154,6 +155,7 @@ export async function POST(request) {
 
     const result = await db.collection("menus").insertOne(menu)
     clearCache("menus_")
+    revalidateStore("menus")
     return NextResponse.json({ _id: result.insertedId, ...menu }, { status: 201 })
   } catch (error) {
     console.error("POST /api/menus error:", error)
@@ -191,6 +193,7 @@ export async function PUT(request) {
     )
 
     clearCache("menus_")
+    revalidateStore("menus")
     return NextResponse.json({ success: true, result })
   } catch (error) {
     console.error("PUT /api/menus error:", error)
@@ -214,6 +217,7 @@ export async function DELETE(request) {
     await db.collection("menus").deleteOne({ _id: new ObjectId(id) })
 
     clearCache("menus_")
+    revalidateStore("menus")
     return NextResponse.json({ success: true })
   } catch (error) {
     console.error("DELETE /api/menus error:", error)

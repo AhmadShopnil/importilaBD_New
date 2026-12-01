@@ -2,6 +2,7 @@ import { connectToDatabase } from "@/lib/mongodb"
 import { NextResponse } from "next/server"
 import { getAdminAuth } from "@/lib/auth"
 import { getCached, setCached, clearCache } from "@/lib/cache"
+import { revalidateStore } from "@/lib/revalidateStore"
 
 export async function GET() {
   try {
@@ -68,6 +69,7 @@ export async function POST(request) {
     })
 
     clearCache("categories_")
+    revalidateStore("categories")
     return NextResponse.json({ _id: result.insertedId, ...body, slug }, { status: 201 })
   } catch (error) {
     console.error("POST /api/categories error:", error)

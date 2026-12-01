@@ -1,9 +1,7 @@
 import ShopPageClient from "@/components/Shop/ShopPageClient";
 import { connectToDatabase } from "@/lib/mongodb";
+import { getActiveCategories } from "@/lib/dataService";
 import { ObjectId } from "mongodb";
-
-export const dynamic = "force-dynamic";
-export const revalidate = 0;
 
 export default async function ShopPage({ searchParams = {}, categorySlug = null }) {
   let initialProducts = [];
@@ -13,14 +11,10 @@ export default async function ShopPage({ searchParams = {}, categorySlug = null 
   let initialSelectedCategories = [];
 
   try {
-    const { db } = await connectToDatabase();
-
-    // 1. Fetch all active categories
-    const allCategories = await db
-      .collection("categories")
-      .find({ isActive: { $ne: false } })
-      .sort({ order: 1 })
-      .toArray();
+    const [{ db }, allCategories] = await Promise.all([
+      connectToDatabase(),
+      getActiveCategories(),
+    ]);
 
     // Format categories
     const categoryMap = {};
