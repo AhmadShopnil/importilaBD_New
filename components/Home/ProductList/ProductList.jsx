@@ -76,10 +76,10 @@ export const ProductCard = ({ product }) => {
 
 const ProductsList = ({ products }) => {
   return (
-    <section id="products" className="py-8 md:py-12 bg-white">
+    <section id="products" className="py-5 md:py-12 bg-white">
       <Container>
-        <div className="flex items-center justify-between mb-5">
-          <h2 className="text-2xl md:text-3xl font-bold text-[#1C546D]">
+        <div className="flex items-center justify-between mb-3.5 md:mb-5">
+          <h2 className="text-xl md:text-3xl font-bold text-[#1C546D]">
             All Products
           </h2>
 
