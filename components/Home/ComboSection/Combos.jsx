@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Container from "@/components/Container";
 import Link from "next/link";
+import { optimizeCloudinaryUrl } from "@/utils/optimizeImage";
 
 const Combos = ({ combos }) => {
   if (!combos || combos.length === 0) return null;
@@ -39,7 +40,7 @@ const Combos = ({ combos }) => {
                   className="relative block w-full aspect-square overflow-hidden bg-gray-100"
                 >
                   <Image
-                    src={combo.featuredImage || "/placeholder.svg"}
+                    src={optimizeCloudinaryUrl(combo.featuredImage, 600) || "/placeholder.svg"}
                     alt={combo.title}
                     fill
                     sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"

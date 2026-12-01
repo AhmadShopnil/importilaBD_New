@@ -7,6 +7,7 @@ import { usePathname } from "next/navigation";
 import { ShoppingCart, Search, Menu, X, ChevronDown, ExternalLink } from "lucide-react";
 import Container from "@/components/Container";
 import { useCart } from "@/context/CartContext";
+import { optimizeCloudinaryUrl } from "@/utils/optimizeImage";
 
 const DEFAULT_LINKS = [
   { label: "Home", url: "/" },
@@ -73,8 +74,10 @@ const Menubar = ({ menus = [], settings = {} }) => {
         <Link href="/" className="flex items-center gap-3 py-1 shrink-0">
           {(storeDisplayMode === "logo_only" || storeDisplayMode === "both" || !storeDisplayMode) && storeLogo && (
             <img
-              src={storeLogo}
+              src={optimizeCloudinaryUrl(storeLogo, 400)}
               alt={storeName}
+              width={180}
+              height={64}
               className="max-h-14 sm:max-h-16 w-auto max-w-[185px] sm:max-w-[240px] object-contain transition-transform duration-200 hover:scale-[1.02]"
             />
           )}

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import Container from "@/components/Container";
 import { LayoutGrid, ArrowRight } from "lucide-react";
+import { optimizeCloudinaryUrl } from "@/utils/optimizeImage";
 
 const HomeCategories = ({ categories = [] }) => {
   if (!categories || categories.length === 0) return null;
@@ -37,8 +38,12 @@ const HomeCategories = ({ categories = [] }) => {
               <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-[#1C546D]/8 border border-[#1C546D]/15 flex items-center justify-center overflow-hidden mb-3 group-hover:scale-105 group-hover:bg-[#1C546D]/12 transition-all duration-200">
                 {cat.image ? (
                   <img
-                    src={cat.image}
+                    src={optimizeCloudinaryUrl(cat.image, 240)}
                     alt={cat.name}
+                    width={80}
+                    height={80}
+                    loading="lazy"
+                    decoding="async"
                     className="w-full h-full object-cover"
                   />
                 ) : (

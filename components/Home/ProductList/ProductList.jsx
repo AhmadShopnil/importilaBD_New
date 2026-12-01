@@ -3,6 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import Container from "@/components/Container";
+import { optimizeCloudinaryUrl } from "@/utils/optimizeImage";
 
 export const ProductCard = ({ product }) => {
   const productId = product.originalId || product._id || product.id;
@@ -11,10 +12,11 @@ export const ProductCard = ({ product }) => {
     ? `?color=${encodeURIComponent(product.displayColor)}`
     : "";
 
-  const image =
+  const rawImage =
     product.featuredImage ||
     product?.images?.[0] ||
     "/placeholder.svg";
+  const image = optimizeCloudinaryUrl(rawImage, 600);
 
   const hasDiscount = product.offerPrice > 0 && product.offerPrice < product.price;
 
